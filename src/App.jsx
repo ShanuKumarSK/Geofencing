@@ -127,7 +127,7 @@ export default function App() {
         </h1>
 
         <div className="text-sm text-gray-400">
-          Live Worker Tracking
+          Live Worker Tracking System
         </div>
 
       </header>
