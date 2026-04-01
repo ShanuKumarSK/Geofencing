@@ -23,7 +23,7 @@ export default function MapView({
     <MapContainer
       center={[28.629646, 77.218505]}
       zoom={16}
-      style={{ height: "500px" }}
+      style={{ height: "780px" }}
     >
 
       <TileLayer

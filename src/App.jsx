@@ -116,7 +116,7 @@ export default function App() {
 
   return (
 
-    <div className="min-h-screen bg-[#0f172a] text-white flex flex-col">
+    <div className="min-h-screen bg-[#0f172a] text-white flex flex-col w-full">
 
       {/* HEADER */}
 
@@ -244,7 +244,7 @@ export default function App() {
 
         <main className="flex-1 p-6 bg-gradient-to-br from-[#020617] to-[#0f172a]">
 
-          <div className="h-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
+          <div className="h-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl width-full">
 
             <MapView
               circleBoundary={circleBoundary}
