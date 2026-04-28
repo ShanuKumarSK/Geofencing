@@ -114,3 +114,26 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+
+/* Remove white background */
+.leaflet-popup-content-wrapper {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+/* Remove padding around content */
+.leaflet-popup-content {
+  margin: 0 !important;
+}
+
+/* Remove bottom arrow (tip) */
+.leaflet-popup-tip {
+  display: none !important;
+}
+
+/* Optional: remove outer spacing */
+.leaflet-popup {
+  margin-bottom: 0 !important;
+}

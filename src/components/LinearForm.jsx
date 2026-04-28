@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-export default function LinearForm({ onSubmit }) {
+export default function LinearForm({ onSubmit, onRemove, isDrawn = false }) {
 
   const [points, setPoints] = useState([
     { lat: "28.630191", lng: "77.221167" },
@@ -39,66 +39,88 @@ export default function LinearForm({ onSubmit }) {
     });
   };
 
+  const handleRemove = () => {
+    onRemove();
+  };
+
   return (
 
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="space-y-4">
 
       <h3 className="text-lg font-semibold text-gray-300">
         Linear Path
       </h3>
 
-      <div className="space-y-3 max-h-52 overflow-y-auto pr-2">
+      {!isDrawn ? (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-3 max-h-52 overflow-y-auto pr-2">
 
-        {points.map((p, i) => (
+            {points.map((p, i) => (
 
-          <div key={i} className="grid grid-cols-2 gap-2">
+              <div key={i} className="grid grid-cols-2 gap-2">
 
-            <input
-              className="bg-[#020617] border border-white/10 p-2 rounded-lg focus:ring-2 focus:ring-purple-500"
-              placeholder="Latitude"
-              value={p.lat}
-              onChange={e =>
-                handleChange(i, "lat", e.target.value)
-              }
-            />
+                <input
+                  className="bg-[#020617] border border-white/10 p-2 rounded-lg focus:ring-2 focus:ring-purple-500"
+                  placeholder="Latitude"
+                  value={p.lat}
+                  onChange={e =>
+                    handleChange(i, "lat", e.target.value)
+                  }
+                />
 
-            <input
-              className="bg-[#020617] border border-white/10 p-2 rounded-lg focus:ring-2 focus:ring-purple-500"
-              placeholder="Longitude"
-              value={p.lng}
-              onChange={e =>
-                handleChange(i, "lng", e.target.value)
-              }
-            />
+                <input
+                  className="bg-[#020617] border border-white/10 p-2 rounded-lg focus:ring-2 focus:ring-purple-500"
+                  placeholder="Longitude"
+                  value={p.lng}
+                  onChange={e =>
+                    handleChange(i, "lng", e.target.value)
+                  }
+                />
+
+              </div>
+
+            ))}
 
           </div>
 
-        ))}
+          <button
+            type="button"
+            onClick={addPoint}
+            className="w-full py-2 rounded-lg bg-gray-700 hover:bg-gray-600"
+          >
+            + Add Point
+          </button>
 
-      </div>
+          <input
+            className="w-full bg-[#020617] border border-white/10 p-3 rounded-lg focus:ring-2 focus:ring-purple-500"
+            placeholder="Buffer meters"
+            value={buffer}
+            onChange={e => setBuffer(e.target.value)}
+          />
 
-      <button
-        type="button"
-        onClick={addPoint}
-        className="w-full py-2 rounded-lg bg-gray-700 hover:bg-gray-600"
-      >
-        + Add Point
-      </button>
+          <button
+            type="submit"
+            className="w-full py-2 rounded-xl bg-purple-500 hover:bg-purple-600 shadow-lg shadow-purple-500/30 font-semibold"
+          >
+            Draw Path
+          </button>
+        </form>
+      ) : (
+        <>
+          <div className="text-purple-400 text-sm font-semibold bg-purple-500/10 p-3 rounded-lg text-center">
+            ✓ Linear Path Drawn
+          </div>
+          <button
+            type="button"
+            onClick={handleRemove}
+            className="w-full py-2 rounded-xl bg-red-500 hover:bg-red-600 transition shadow-lg shadow-red-500/30 font-semibold cursor-pointer"
+          >
+            Remove Path
+          </button>
+        </>
+      )}
 
-      <input
-        className="w-full bg-[#020617] border border-white/10 p-3 rounded-lg focus:ring-2 focus:ring-purple-500"
-        placeholder="Buffer meters"
-        value={buffer}
-        onChange={e => setBuffer(e.target.value)}
-      />
-
-      <button
-        className="w-full py-2 rounded-xl bg-purple-500 hover:bg-purple-600 shadow-lg shadow-purple-500/30"
-      >
-        Draw Path
-      </button>
-
-    </form>
+    </div>
 
   );
 }

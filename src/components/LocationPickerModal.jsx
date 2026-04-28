@@ -1,9 +1,24 @@
 import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import { MapPin } from "lucide-react";
 import { useState } from "react";
 import "leaflet/dist/leaflet.css";
 
+// const markerHtml = renderToStaticMarkup(
+//   <MapPin color="#22c55e" size={36} />
+// );
+
+// const customIcon = L.divIcon({
+//   html: markerHtml,
+//   className: "",
+//   iconSize: [36, 36],
+//   iconAnchor: [18, 36],
+// });
+
 function LocationSelector({ onSelect }) {
   const [position, setPosition] = useState(null);
+
+
+
 
   useMapEvents({
     click(e) {

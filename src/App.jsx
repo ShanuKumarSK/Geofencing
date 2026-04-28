@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import MapView from "./components/MapView";
 import CircleForm from "./components/CircleForm";
 import PolygonForm from "./components/PolygonForm";
@@ -11,7 +11,8 @@ import {
   createLineBuffer
 } from "./utils/geofenceUtils";
 
-import useMockLabourTracking from "./utils/useMockLabourTracking";
+import useMockMultipleWorkersTracking from "./utils/useMockMultipleWorkersTracking";
+import { workers } from "./utils/mockMultipleWorkers";
 
 export default function App() {
 
@@ -25,12 +26,20 @@ export default function App() {
   const [lineBoundary, setLineBoundary] = useState([]);
   const [lineBuffer, setLineBuffer] = useState(null);
 
-  const [insideTime, setInsideTime] = useState(0);
-  const [outsideTime, setOutsideTime] = useState(0);
+  const [workersData, setWorkersData] = useState(
+    workers.map(worker => ({
+      id: worker.id,
+      name: worker.name,
+      color: worker.color,
+      location: worker.path[0],
+      insideTime: 0,
+      outsideTime: 0
+    }))
+  );
 
-  const [labourLocation, setLabourLocation] = useState(null);
+  const previousLocationsRef = useRef({});
 
-  useMockLabourTracking(setLabourLocation);
+  useMockMultipleWorkersTracking(setWorkersData);
 
   const handlePolygonSubmit = data => {
 
@@ -46,6 +55,11 @@ export default function App() {
     setPolygonBuffer(buffer);
   };
 
+  const handlePolygonRemove = () => {
+    setPolygonBoundary([]);
+    setPolygonBuffer(null);
+  };
+
   const handleLineSubmit = data => {
 
     setLineBoundary(data.points);
@@ -58,52 +72,70 @@ export default function App() {
     setLineBuffer(buffer);
   };
 
+  const handleLineRemove = () => {
+    setLineBoundary([]);
+    setLineBuffer(null);
+  };
+
+  const handleCircleRemove = () => {
+    console.log("Circle Remove Handler Called - Before:", circleBoundary);
+    setCircleBoundary(null);
+  };
+
   useEffect(() => {
+    // Check if any worker's location changed
+    let locationChanged = false;
 
-    if (!labourLocation) return;
+    workersData.forEach(worker => {
+      const prevLoc = previousLocationsRef.current[worker.id];
+      const currLoc = worker.location;
 
-    let inside = false;
+      if (!prevLoc || prevLoc.lat !== currLoc.lat || prevLoc.lng !== currLoc.lng) {
+        locationChanged = true;
+        previousLocationsRef.current[worker.id] = currLoc;
+      }
+    });
 
-    if (circleBoundary) {
+    // Only update times if location changed
+    if (!locationChanged) return;
 
-      inside = isInsideCircle(
-        labourLocation,
-        circleBoundary,
-        circleBoundary.radius
-      );
+    setWorkersData(prevWorkers => {
+      return prevWorkers.map(worker => {
+        if (!worker.location) return worker;
 
-    }
+        let inside = false;
 
-    if (polygonBoundary.length > 0) {
+        if (circleBoundary) {
+          inside = isInsideCircle(
+            worker.location,
+            circleBoundary,
+            circleBoundary.radius
+          );
+        }
 
-      inside = isInsidePolygon(
-        labourLocation,
-        // polygonBoundary,
-        polygonBuffer
-      );
+        if (polygonBoundary.length > 0) {
+          inside = isInsidePolygon(
+            worker.location,
+            polygonBuffer
+          );
+        }
 
-    }
+        if (!inside && lineBuffer) {
+          inside = isInsidePolygon(
+            worker.location,
+            lineBuffer
+          );
+        }
 
-    if (!inside && lineBuffer) {
+        return {
+          ...worker,
+          insideTime: inside ? worker.insideTime + 5 : worker.insideTime,
+          outsideTime: !inside ? worker.outsideTime + 5 : worker.outsideTime
+        };
+      });
+    });
 
-      inside = isInsidePolygon(
-        labourLocation,
-        lineBuffer
-      );
-
-    }
-
-    if (inside) {
-
-      setInsideTime(prev => prev + 5);
-
-    } else {
-
-      setOutsideTime(prev => prev + 5);
-
-    }
-
-  }, [labourLocation]);
+  }, [workersData, circleBoundary, polygonBuffer, lineBoundary, lineBuffer, polygonBoundary]);
 
   function formatTime(sec) {
 
@@ -140,7 +172,7 @@ export default function App() {
 
           {/* MODE SWITCH */}
 
-          <div className="bg-[#0f172a] p-5 rounded-2xl border border-white/10 shadow-xl">
+          <div className="bg-[#0f172a] p-5 rounded-xl border border-white/10 shadow-xl">
 
             <h3 className="text-lg font-semibold mb-4 text-gray-300">
               Boundary Mode
@@ -150,7 +182,7 @@ export default function App() {
 
               <button
                 onClick={() => setMode("circle")}
-                className={`flex-1 py-2 rounded-xl font-medium transition ${mode === "circle"
+                className={`flex-1 py-2 rounded-lg font-medium transition text-sm ${mode === "circle"
                     ? "bg-blue-500 shadow-lg shadow-blue-500/30"
                     : "bg-gray-700 hover:bg-gray-600"
                   }`}
@@ -160,7 +192,7 @@ export default function App() {
 
               <button
                 onClick={() => setMode("polygon")}
-                className={`flex-1 py-2 rounded-xl font-medium transition ${mode === "polygon"
+                className={`flex-1 py-2 rounded-lg font-medium transition text-sm ${mode === "polygon"
                     ? "bg-green-500 shadow-lg shadow-green-500/30"
                     : "bg-gray-700 hover:bg-gray-600"
                   }`}
@@ -170,7 +202,7 @@ export default function App() {
 
               <button
                 onClick={() => setMode("linear")}
-                className={`flex-1 py-2 rounded-xl font-medium transition ${mode === "linear"
+                className={`flex-1 py-2 rounded-lg font-medium transition text-sm ${mode === "linear"
                     ? "bg-purple-500 shadow-lg shadow-purple-500/30"
                     : "bg-gray-700 hover:bg-gray-600"
                   }`}
@@ -184,55 +216,74 @@ export default function App() {
 
           {/* FORMS */}
 
-          <div className="bg-[#0f172a] p-5 rounded-2xl border border-white/10 shadow-xl">
+          <div className="bg-[#0f172a] p-5 rounded-xl border border-white/10 shadow-xl">
 
             {mode === "circle" &&
-              <CircleForm onSubmit={setCircleBoundary} />
+              <CircleForm 
+                onSubmit={setCircleBoundary}
+                onRemove={handleCircleRemove}
+                isDrawn={!!circleBoundary}
+              />
             }
 
             {mode === "polygon" &&
-              <PolygonForm onSubmit={handlePolygonSubmit} />
+              <PolygonForm 
+                onSubmit={handlePolygonSubmit}
+                onRemove={handlePolygonRemove}
+                isDrawn={polygonBoundary.length > 0}
+              />
             }
 
             {mode === "linear" &&
-              <LinearForm onSubmit={handleLineSubmit} />
+              <LinearForm 
+                onSubmit={handleLineSubmit}
+                onRemove={handleLineRemove}
+                isDrawn={lineBoundary.length > 0}
+              />
             }
 
           </div>
 
           {/* STATS */}
 
-          <div className="bg-[#0f172a] p-5 rounded-2xl border border-white/10 shadow-xl">
+          <div className="bg-[#0f172a] p-5 rounded-xl border border-white/10 shadow-xl">
 
             <h3 className="text-lg font-semibold mb-4 text-gray-300">
-              Worker Tracking
+              Workers Status
             </h3>
 
-            <div className="space-y-3">
+            <div className="space-y-3 max-h-96 overflow-y-auto">
 
-              <div className="flex justify-between items-center bg-[#020617] px-4 py-3 rounded-lg">
+              {workersData.map(worker => (
+                <div key={worker.id} className="bg-[#020617] px-4 py-3 rounded-lg border-l-4" style={{ borderColor: worker.color }}>
+                  
+                  <div className="flex items-center gap-2 mb-2">
+                    <div 
+                      className="w-3 h-3 rounded-full" 
+                      style={{ backgroundColor: worker.color }}
+                    ></div>
+                    <span className="text-sm font-medium text-white">
+                      {worker.name}
+                    </span>
+                  </div>
 
-                <span className="text-gray-400">
-                  Inside Time
-                </span>
+                  <div className="text-xs space-y-1 ml-5">
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Inside:</span>
+                      <span className="text-green-400 font-semibold">
+                        {formatTime(worker.insideTime)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Outside:</span>
+                      <span className="text-red-400 font-semibold">
+                        {formatTime(worker.outsideTime)}
+                      </span>
+                    </div>
+                  </div>
 
-                <span className="text-green-400 font-semibold">
-                  {formatTime(insideTime)}
-                </span>
-
-              </div>
-
-              <div className="flex justify-between items-center bg-[#020617] px-4 py-3 rounded-lg">
-
-                <span className="text-gray-400">
-                  Outside Time
-                </span>
-
-                <span className="text-red-400 font-semibold">
-                  {formatTime(outsideTime)}
-                </span>
-
-              </div>
+                </div>
+              ))}
 
             </div>
 
@@ -252,7 +303,7 @@ export default function App() {
               polygonBuffer={polygonBuffer}
               lineBoundary={lineBoundary}
               lineBuffer={lineBuffer}
-              labourLocation={labourLocation}
+              workersData={workersData}
             />
 
           </div>
